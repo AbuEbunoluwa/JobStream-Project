@@ -1,0 +1,2 @@
+with open("job_count.txt", "w") as f:
+    f.write(str(len(rows_to_append)))
