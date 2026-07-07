@@ -310,3 +310,21 @@ companies:
         searchText: ""
         filters: []
     tags: ["cloud", "gcp"]
+companies:
+  - name: "Stripe"
+    source: "greenhouse"
+    slug: "stripe"
+
+  - name: "Figma"
+    source: "lever"
+    lever_company: "figma"
+
+  - name: "Salesforce"
+    source: "workday"
+    workday:
+      url: "https://salesforce.wd1.myworkdayjobs.com/wday/cxs/salesforce/External_Career_Site/jobs"
+      payload:
+        appliedFacets: {}
+        limit: 20
+        offset: 0
+        searchText: ""

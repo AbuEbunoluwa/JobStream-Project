@@ -1,17 +1,38 @@
 import os
+import time
 import hashlib
 import datetime
 import requests
 import yaml
 
+from requests.adapters import HTTPAdapter
+from urllib3.util.retry import Retry
 from googleapiclient.discovery import build
 from google.oauth2.service_account import Credentials
+from scrapers.workday import scrape_workday_company
+
+# --- HTTP session with retries (shared across all scrapers) ---
+
+def build_session():
+    session = requests.Session()
+    retries = Retry(
+        total=3,
+        backoff_factor=1.5,           # waits 1.5s, 3s, 4.5s between retries
+        status_forcelist=[429, 500, 502, 503, 504],
+        allowed_methods=["GET", "POST"],
+    )
+    adapter = HTTPAdapter(max_retries=retries)
+    session.mount("https://", adapter)
+    session.mount("http://", adapter)
+    return session
+
+SESSION = build_session()
 
 # --- Google Sheets client ---
 
 SCOPES = ["https://www.googleapis.com/auth/spreadsheets"]
-SPREADSHEET_ID = os.environ.get("JOB_SHEET_ID")  # set in env
-SHEET_RANGE = "Jobs!A2"  # assume headers in row 1
+SPREADSHEET_ID = os.environ.get("JOB_SHEET_ID")
+SHEET_APPEND_RANGE = "Jobs!A2:H"  # bounded range avoids ambiguous append behavior
 
 def get_sheets_service():
     creds = Credentials.from_service_account_file(
@@ -27,8 +48,6 @@ def read_existing_jobs():
         range="Jobs!A2:H"
     ).execute()
     values = result.get("values", [])
-    # assuming columns: company, title, location, remote_flag,
-    # date_posted, source_system, direct_url, job_hash
     existing_hashes = set()
     for row in values:
         if len(row) >= 8:
@@ -42,7 +61,7 @@ def append_jobs(rows):
     body = {"values": rows}
     service.spreadsheets().values().append(
         spreadsheetId=SPREADSHEET_ID,
-        range=SHEET_RANGE,
+        range=SHEET_APPEND_RANGE,
         valueInputOption="RAW",
         insertDataOption="INSERT_ROWS",
         body=body
@@ -51,40 +70,20 @@ def append_jobs(rows):
 # --- Filters ---
 
 ROLE_KEYWORDS = [
-    "devops",
-    "site reliability",
-    "sre",
-    "platform engineer",
-    "infrastructure engineer",
-    "cloud engineer",
-    "aws architect",
-    "cloud architect",
-    "systems engineer",
-    "systems reliability",
-    "automation engineer",
-    "build engineer",
+    "devops", "site reliability", "sre", "platform engineer",
+    "infrastructure engineer", "cloud engineer", "aws architect",
+    "cloud architect", "systems engineer", "system engineer",
+    "systems reliability", "automation engineer", "build engineer",
     "reliability engineer"
-    "ci/cd engineer",
-    "observability engineer",
-    "production engineer",
-    "operations engineer",
 ]
 
 RECRUITER_TERMS = [
-    "recruiting",
-    "staffing",
-    "agency",
-    "talent partner",
-    "search firm",
-    "recruitment agency",
+    "recruiting", "staffing", "agency", "talent partner",
+    "search firm", "recruitment agency",
 ]
 
 AGGREGATOR_DOMAINS = [
-    "indeed.",
-    "ziprecruiter.",
-    "monster.",
-    "glassdoor.",
-    "jobcase.",
+    "indeed.", "ziprecruiter.", "monster.", "glassdoor.", "jobcase.",
 ]
 
 def is_us_remote(job):
@@ -120,77 +119,12 @@ def make_job_hash(company, title, url):
     return hashlib.sha1(base.encode("utf-8")).hexdigest()
 
 # --- Scrapers ---
-# scrapers/workday.py
-import requests
-import datetime
-
-def scrape_workday_company(cfg):
-    wd_cfg = cfg["workday"]
-    url = wd_cfg["url"]
-    payload = wd_cfg.get("payload", {})
-    company_name = cfg["name"]
-
-    headers = {
-        "Content-Type": "application/json",
-        "Accept": "application/json",
-        "User-Agent": "Mozilla/5.0 (job-scraper)"
-    }
-
-    resp = requests.post(url, json=payload, headers=headers, timeout=20)
-    resp.raise_for_status()
-    data = resp.json()
-
-    jobs = []
-    # Workday responses commonly have an array like "jobPostings" or "jobs"
-    postings = data.get("jobPostings") or data.get("jobs") or []
-
-    for item in postings:
-        # Field names vary per tenant; inspect one JSON sample and adapt
-        title = item.get("title") or item.get("positionTitle")
-        locations = item.get("locations") or item.get("location", [])
-        if isinstance(locations, list):
-            location = ", ".join([loc.get("city") or loc.get("displayName") or "" for loc in locations])
-        else:
-            location = str(locations)
-
-        # Many Workday APIs have "postedOn", "startDate", or "postingDate"
-        posted_on = item.get("postedOn") or item.get("startDate") or item.get("postingDate")
-        if posted_on and isinstance(posted_on, str):
-            date_posted = posted_on
-        else:
-            # fallback: now
-            date_posted = datetime.datetime.utcnow().isoformat()
-
-        # Some Workday APIs provide a URL field; others require constructing it with an ID
-        job_id = item.get("id") or item.get("jobPostingId")
-        external_path = item.get("externalPath") or ""
-        if external_path:
-            direct_url = external_path
-        elif job_id:
-            # You’ll adjust this pattern per tenant (copy from network calls)
-            direct_url = f"{url.split('/wday/')[0]}/en-US/careers/job/{job_id}"
-        else:
-            direct_url = ""
-
-        description = item.get("description") or ""
-
-        jobs.append({
-            "company": company_name,
-            "title": title,
-            "location": location,
-            "description": description,
-            "date_posted": date_posted,
-            "source_system": "workday",
-            "direct_url": direct_url,
-        })
-
-    return jobs
 
 def scrape_greenhouse_company(cfg):
     slug = cfg["slug"]
     company_name = cfg["name"]
     url = f"https://api.greenhouse.io/v1/boards/{slug}/jobs?content=true"
-    resp = requests.get(url, timeout=15)
+    resp = SESSION.get(url, timeout=15)
     resp.raise_for_status()
     data = resp.json()
     jobs = []
@@ -215,7 +149,7 @@ def scrape_lever_company(cfg):
     site = cfg["lever_company"]
     company_name = cfg["name"]
     url = f"https://api.lever.co/v0/postings/{site}?mode=json"
-    resp = requests.get(url, timeout=15)
+    resp = SESSION.get(url, timeout=15)
     resp.raise_for_status()
     data = resp.json()
     jobs = []
@@ -224,7 +158,6 @@ def scrape_lever_company(cfg):
         categories = item.get("categories") or {}
         location = categories.get("location")
         created_at = item.get("createdAt")
-        # Lever timestamps are ms; convert to ISO if you want:
         if created_at:
             try:
                 dt = datetime.datetime.utcfromtimestamp(created_at / 1000.0)
@@ -254,9 +187,8 @@ def scrape_company(cfg):
     elif source == "lever":
         return scrape_lever_company(cfg)
     elif source == "workday":
-        return scrape_workday_company(cfg)
+        return scrape_workday_company(cfg, session=SESSION)
     else:
-        # Workday and custom_html scrapers can be added later
         return []
 
 # --- Main orchestration ---
@@ -271,15 +203,15 @@ def main():
     all_jobs = []
 
     for c in companies:
-        if c["source"] not in ("greenhouse", "lever"):
-            continue  # only handle these now
+        if c["source"] not in ("greenhouse", "lever", "workday"):
+            continue
         try:
             jobs = scrape_company(c)
             all_jobs.extend(jobs)
         except Exception as e:
             print(f"Error scraping {c['name']}: {e}")
+        time.sleep(0.5)  # be polite to target APIs, avoid rate limiting
 
-    # filtering
     filtered = []
     for j in all_jobs:
         if not is_target_role(j):
@@ -299,14 +231,9 @@ def main():
         if job_hash in existing_hashes:
             continue
         row = [
-            j["company"],
-            j["title"],
-            j.get("location") or "",
-            "remote-us",
-            j.get("date_posted") or "",
-            j["source_system"],
-            j.get("direct_url") or "",
-            job_hash,
+            j["company"], j["title"], j.get("location") or "",
+            "remote-us", j.get("date_posted") or "", j["source_system"],
+            j.get("direct_url") or "", job_hash,
         ]
         rows_to_append.append(row)
 
@@ -315,4 +242,83 @@ def main():
 
 if __name__ == "__main__":
     main()
-print(f"NEW_JOBS_COUNT={len(rows_to_append)}")
+import datetime
+
+import requests
+
+
+def scrape_workday_company(cfg, session=None):
+    """Scrape a Workday-hosted careers site.
+
+    Workday's response structure varies per company tenant, so field
+    names are checked with multiple fallbacks. Inspect one real JSON
+    response from the target tenant (via browser dev tools -> Network
+    tab on their careers page) and adjust field lookups as needed.
+    """
+    http = session or requests
+
+    wd_cfg = cfg["workday"]
+    url = wd_cfg["url"]
+    payload = wd_cfg.get("payload", {})
+    company_name = cfg["name"]
+
+    headers = {
+        "Content-Type": "application/json",
+        "Accept": "application/json",
+        "User-Agent": "Mozilla/5.0 (job-scraper)",
+    }
+
+    resp = http.post(url, json=payload, headers=headers, timeout=20)
+    resp.raise_for_status()
+    data = resp.json()
+
+    jobs = []
+    postings = data.get("jobPostings") or data.get("jobs") or []
+
+    for item in postings:
+        title = item.get("title") or item.get("positionTitle")
+
+        locations = item.get("locations") or item.get("location", [])
+        if isinstance(locations, list):
+            location = ", ".join(
+                loc.get("city") or loc.get("displayName") or ""
+                for loc in locations
+                if isinstance(loc, dict)
+            )
+        else:
+            location = str(locations) if locations else ""
+
+        posted_on = (
+            item.get("postedOn") or item.get("startDate") or item.get("postingDate")
+        )
+        if posted_on and isinstance(posted_on, str):
+            date_posted = posted_on
+        else:
+            date_posted = datetime.datetime.utcnow().isoformat()
+
+        job_id = item.get("id") or item.get("jobPostingId")
+        external_path = item.get("externalPath") or ""
+
+        if external_path:
+            direct_url = external_path
+        elif job_id:
+            # Pattern varies per tenant -- adjust based on real network calls.
+            direct_url = f"{url.split('/wday/')[0]}/en-US/careers/job/{job_id}"
+        else:
+            direct_url = ""
+
+        description = item.get("description") or ""
+
+        jobs.append(
+            {
+                "company": company_name,
+                "title": title,
+                "location": location,
+                "description": description,
+                "date_posted": date_posted,
+                "source_system": "workday",
+                "direct_url": direct_url,
+            }
+        )
+
+    return jobs
