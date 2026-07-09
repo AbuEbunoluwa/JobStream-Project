@@ -1,0 +1,7 @@
+companies:
+  - name: "Stripe"
+    source: "greenhouse"
+    slug: "stripe"
+  - name: "Netflix"
+    source: "lever"
+    lever_company: "netflix"

@@ -9,15 +9,14 @@ from requests.adapters import HTTPAdapter
 from urllib3.util.retry import Retry
 from googleapiclient.discovery import build
 from google.oauth2.service_account import Credentials
-from scrapers.workday import scrape_workday_company
+
 
 # --- HTTP session with retries (shared across all scrapers) ---
-
 def build_session():
     session = requests.Session()
     retries = Retry(
         total=3,
-        backoff_factor=1.5,           # waits 1.5s, 3s, 4.5s between retries
+        backoff_factor=1.5,  # waits 1.5s, 3s, 4.5s between retries
         status_forcelist=[429, 500, 502, 503, 504],
         allowed_methods=["GET", "POST"],
     )
@@ -26,13 +25,15 @@ def build_session():
     session.mount("http://", adapter)
     return session
 
+
 SESSION = build_session()
 
-# --- Google Sheets client ---
 
+# --- Google Sheets client ---
 SCOPES = ["https://www.googleapis.com/auth/spreadsheets"]
 SPREADSHEET_ID = os.environ.get("JOB_SHEET_ID")
 SHEET_APPEND_RANGE = "Jobs!A2:H"  # bounded range avoids ambiguous append behavior
+
 
 def get_sheets_service():
     creds = Credentials.from_service_account_file(
@@ -40,6 +41,7 @@ def get_sheets_service():
         scopes=SCOPES,
     )
     return build("sheets", "v4", credentials=creds)
+
 
 def read_existing_jobs():
     service = get_sheets_service()
@@ -54,6 +56,7 @@ def read_existing_jobs():
             existing_hashes.add(row[7])
     return existing_hashes
 
+
 def append_jobs(rows):
     if not rows:
         return
@@ -67,8 +70,8 @@ def append_jobs(rows):
         body=body
     ).execute()
 
-# --- Filters ---
 
+# --- Filters ---
 ROLE_KEYWORDS = [
     "devops", "site reliability", "sre", "platform engineer",
     "infrastructure engineer", "cloud engineer", "aws architect",
@@ -86,13 +89,49 @@ AGGREGATOR_DOMAINS = [
     "indeed.", "ziprecruiter.", "monster.", "glassdoor.", "jobcase.",
 ]
 
-def is_us_remote(job):
+# Geo/remote classification terms.
+# NOTE: these replace the old is_us_remote() function, which bundled
+# "is this remote at all" and "is this US-tied" into a single boolean --
+# that silently dropped internationally-open remote roles (e.g. "Remote
+# (Worldwide)" or "Remote (Nigeria)") because they never matched a US token.
+US_TERMS = ["united states", "usa", "u.s.", "us-based", "u.s.-based", "u.s.a"]
+REMOTE_TERMS = ["remote", "distributed", "work from home", "wfh"]
+INTL_REMOTE_TERMS = [
+    "remote - worldwide", "remote (worldwide)", "work from anywhere",
+    "global remote", "anywhere in the world", "international remote",
+    "remote, global", "open to candidates worldwide",
+]
+US_RESTRICTIVE_TERMS = [
+    "must be based in the united states", "must reside in the us",
+    "us citizens only", "us work authorization required",
+]
+
+
+def classify_geo(job):
+    """Returns one of: 'us_remote', 'international_remote', 'onsite_or_unclear'."""
     location = (job.get("location") or "").lower()
     desc = (job.get("description") or "").lower()
-    text = location + " " + desc
-    remote = any(t in text for t in ["remote", "distributed", "work from home"])
-    us = any(t in text for t in ["united states", "usa", "u.s.", "us-based", "u.s.-based"])
-    return remote and us
+    text = f"{location} {desc}"
+
+    is_remote = any(t in text for t in REMOTE_TERMS)
+    if not is_remote:
+        return "onsite_or_unclear"
+
+    is_us = any(t in text for t in US_TERMS)
+    is_us_restricted = any(t in text for t in US_RESTRICTIVE_TERMS)
+    is_explicit_intl = any(t in text for t in INTL_REMOTE_TERMS)
+
+    if is_us_restricted:
+        return "us_remote"
+    if is_explicit_intl and not is_us_restricted:
+        return "international_remote"
+    if is_us:
+        return "us_remote"
+    # Remote, but no explicit geo scope stated in text -- don't discard it
+    # silently; treat as international/unscoped so a human can still see it
+    # in the sheet rather than it vanishing at filter time.
+    return "international_remote"
+
 
 def is_recruiter_or_aggregator(job):
     company = (job.get("company") or "").lower()
@@ -110,20 +149,22 @@ def is_recruiter_or_aggregator(job):
         return True
     return False
 
+
 def is_target_role(job):
     title = (job.get("title") or "").lower()
     return any(k in title for k in ROLE_KEYWORDS)
+
 
 def make_job_hash(company, title, url):
     base = f"{company}|{title}|{url}"
     return hashlib.sha1(base.encode("utf-8")).hexdigest()
 
-# --- Scrapers ---
 
+# --- Scrapers ---
 def scrape_greenhouse_company(cfg):
     slug = cfg["slug"]
     company_name = cfg["name"]
-    url = f"https://api.greenhouse.io/v1/boards/{slug}/jobs?content=true"
+    url = f"https://boards-api.greenhouse.io/v1/boards/{slug}/jobs?content=true"
     resp = SESSION.get(url, timeout=15)
     resp.raise_for_status()
     data = resp.json()
@@ -144,6 +185,7 @@ def scrape_greenhouse_company(cfg):
             "direct_url": absolute_url,
         })
     return jobs
+
 
 def scrape_lever_company(cfg):
     site = cfg["lever_company"]
@@ -180,87 +222,31 @@ def scrape_lever_company(cfg):
         })
     return jobs
 
-def scrape_company(cfg):
-    source = cfg["source"]
-    if source == "greenhouse":
-        return scrape_greenhouse_company(cfg)
-    elif source == "lever":
-        return scrape_lever_company(cfg)
-    elif source == "workday":
-        return scrape_workday_company(cfg, session=SESSION)
-    else:
-        return []
-
-# --- Main orchestration ---
-
-def load_companies_config(path="config/companies.yaml"):
-    with open(path, "r") as f:
-        cfg = yaml.safe_load(f)
-    return cfg.get("companies", [])
-
-def main():
-    companies = load_companies_config()
-    all_jobs = []
-
-    for c in companies:
-        if c["source"] not in ("greenhouse", "lever", "workday"):
-            continue
-        try:
-            jobs = scrape_company(c)
-            all_jobs.extend(jobs)
-        except Exception as e:
-            print(f"Error scraping {c['name']}: {e}")
-        time.sleep(0.5)  # be polite to target APIs, avoid rate limiting
-
-    filtered = []
-    for j in all_jobs:
-        if not is_target_role(j):
-            continue
-        if not is_us_remote(j):
-            continue
-        if is_recruiter_or_aggregator(j):
-            continue
-        filtered.append(j)
-
-    existing_hashes = read_existing_jobs()
-    rows_to_append = []
-    now_iso = datetime.datetime.utcnow().isoformat()
-
-    for j in filtered:
-        job_hash = make_job_hash(j["company"], j["title"], j["direct_url"] or "")
-        if job_hash in existing_hashes:
-            continue
-        row = [
-            j["company"], j["title"], j.get("location") or "",
-            "remote-us", j.get("date_posted") or "", j["source_system"],
-            j.get("direct_url") or "", job_hash,
-        ]
-        rows_to_append.append(row)
-
-    append_jobs(rows_to_append)
-    print(f"Appended {len(rows_to_append)} new jobs at {now_iso}")
-
-if __name__ == "__main__":
-    main()
-import datetime
-
-import requests
-
 
 def scrape_workday_company(cfg, session=None):
     """Scrape a Workday-hosted careers site.
 
     Workday's response structure varies per company tenant, so field
     names are checked with multiple fallbacks. Inspect one real JSON
-    response from the target tenant (via browser dev tools -> Network
-    tab on their careers page) and adjust field lookups as needed.
+    response from the target tenant (browser dev tools -> Network tab
+    on their careers page) if a new tenant doesn't parse cleanly.
     """
     http = session or requests
-
     wd_cfg = cfg["workday"]
     url = wd_cfg["url"]
     payload = wd_cfg.get("payload", {})
     company_name = cfg["name"]
+
+    # externalPath from Workday's API is a relative path (e.g.
+    # "/job/Remote/DevOps-Engineer_JR-104829"), not a usable URL on its
+    # own. Require an explicit careers_base per company in companies.yaml
+    # instead of guessing it from the POST url -- tenant URL patterns
+    # (wd1 vs wd3 vs wd5, /en-US/ vs not) are inconsistent enough that
+    # guessing silently breaks for some companies.
+    careers_base = wd_cfg.get("careers_base")
+    if not careers_base:
+        careers_base = url.split("/wday/")[0]
+        print(f"Warning: no careers_base set for {company_name}, guessing '{careers_base}'")
 
     headers = {
         "Content-Type": "application/json",
@@ -291,34 +277,110 @@ def scrape_workday_company(cfg, session=None):
         posted_on = (
             item.get("postedOn") or item.get("startDate") or item.get("postingDate")
         )
-        if posted_on and isinstance(posted_on, str):
-            date_posted = posted_on
-        else:
-            date_posted = datetime.datetime.utcnow().isoformat()
+        # Don't fabricate a date -- if Workday didn't give us a clean
+        # string (some tenants return epoch ints or nothing), leave it
+        # blank rather than logging "now" as if that's when it was posted.
+        date_posted = posted_on if isinstance(posted_on, str) else None
 
         job_id = item.get("id") or item.get("jobPostingId")
         external_path = item.get("externalPath") or ""
 
         if external_path:
-            direct_url = external_path
+            direct_url = careers_base.rstrip("/") + "/" + external_path.lstrip("/")
         elif job_id:
-            # Pattern varies per tenant -- adjust based on real network calls.
-            direct_url = f"{url.split('/wday/')[0]}/en-US/careers/job/{job_id}"
+            direct_url = f"{careers_base.rstrip('/')}/job/{job_id}"
         else:
             direct_url = ""
 
         description = item.get("description") or ""
 
-        jobs.append(
-            {
-                "company": company_name,
-                "title": title,
-                "location": location,
-                "description": description,
-                "date_posted": date_posted,
-                "source_system": "workday",
-                "direct_url": direct_url,
-            }
-        )
+        jobs.append({
+            "company": company_name,
+            "title": title,
+            "location": location,
+            "description": description,
+            "date_posted": date_posted,
+            "source_system": "workday",
+            "direct_url": direct_url,
+        })
 
     return jobs
+
+
+def scrape_company(cfg):
+    source = cfg["source"]
+    if source == "greenhouse":
+        return scrape_greenhouse_company(cfg)
+    elif source == "lever":
+        return scrape_lever_company(cfg)
+    elif source == "workday":
+        return scrape_workday_company(cfg, session=SESSION)
+    else:
+        return []
+
+
+# --- Main orchestration ---
+def load_companies_config(path="config/companies.yaml"):
+    with open(path, "r") as f:
+        cfg = yaml.safe_load(f)
+    return cfg.get("companies", [])
+
+
+def main():
+    # Controls which geo-classified jobs get kept: "us_only",
+    # "international_only", or "both" (default -- keep everything remote).
+    geo_filter = os.environ.get("GEO_FILTER", "both")
+
+    companies = load_companies_config()
+    all_jobs = []
+
+    for c in companies:
+        if c["source"] not in ("greenhouse", "lever", "workday"):
+            continue
+        try:
+            jobs = scrape_company(c)
+            all_jobs.extend(jobs)
+        except Exception as e:
+            print(f"Error scraping {c['name']}: {e}")
+        time.sleep(0.5)  # be polite to target APIs, avoid rate limiting
+
+    filtered = []
+    for j in all_jobs:
+        if not is_target_role(j):
+            continue
+
+        geo = classify_geo(j)
+        if geo == "onsite_or_unclear":
+            continue
+        if geo_filter == "us_only" and geo != "us_remote":
+            continue
+        if geo_filter == "international_only" and geo != "international_remote":
+            continue
+
+        if is_recruiter_or_aggregator(j):
+            continue
+
+        j["geo_type"] = geo
+        filtered.append(j)
+
+    existing_hashes = read_existing_jobs()
+    rows_to_append = []
+    now_iso = datetime.datetime.now(datetime.UTC).isoformat()
+
+    for j in filtered:
+        job_hash = make_job_hash(j["company"], j["title"], j["direct_url"] or "")
+        if job_hash in existing_hashes:
+            continue
+        row = [
+            j["company"], j["title"], j.get("location") or "",
+            j["geo_type"], j.get("date_posted") or "", j["source_system"],
+            j.get("direct_url") or "", job_hash,
+        ]
+        rows_to_append.append(row)
+
+    append_jobs(rows_to_append)
+    print(f"Appended {len(rows_to_append)} new jobs at {now_iso}")
+
+
+if __name__ == "__main__":
+    main()

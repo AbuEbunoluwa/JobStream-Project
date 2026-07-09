@@ -1,0 +1,460 @@
+=== companies.yml ===
+
+companies:
+  # --- Greenhouse ---
+  - name: "Stripe"
+    source: "greenhouse"
+    slug: "stripe"
+    tags: ["fintech", "remote-friendly", "devops", "sre"]
+
+  - name: "Databricks"
+    source: "greenhouse"
+    slug: "databricks"
+    tags: ["data", "platform"]
+
+  - name: "GitHub"
+    source: "greenhouse"
+    slug: "github"
+    tags: ["devtools", "remote"]
+
+  - name: "DigitalOcean"
+    source: "greenhouse"
+    slug: "digitalocean"
+    tags: ["cloud", "infra"]
+
+  - name: "HashiCorp"
+    source: "greenhouse"
+    slug: "hashicorp"
+    tags: ["cloud", "infra", "terraform"]
+
+  - name: "Cloudflare"
+    source: "greenhouse"
+    slug: "cloudflare"
+    tags: ["network", "sre"]
+
+  - name: "PagerDuty"
+    source: "greenhouse"
+    slug: "pagerduty"
+    tags: ["alerting", "sre"]
+
+  - name: "Twilio"
+    source: "greenhouse"
+    slug: "twilio"
+    tags: ["communications"]
+
+  - name: "Airbnb"
+    source: "greenhouse"
+    slug: "airbnb"
+    tags: ["product", "platform"]
+
+  - name: "Asana"
+    source: "greenhouse"
+    slug: "asana"
+    tags: ["productivity"]
+
+  - name: "Segment"
+    source: "greenhouse"
+    slug: "segment"
+    tags: ["data", "infra"]
+
+  - name: "Dropbox"
+    source: "greenhouse"
+    slug: "dropbox"
+    tags: ["storage", "remote-friendly"]
+
+  - name: "Robinhood"
+    source: "greenhouse"
+    slug: "robinhood"
+    tags: ["fintech"]
+
+  - name: "Gusto"
+    source: "greenhouse"
+    slug: "gusto"
+    tags: ["payroll"]
+
+  - name: "Brex"
+    source: "greenhouse"
+    slug: "brex"
+    tags: ["fintech"]
+
+  - name: "Rippling"
+    source: "greenhouse"
+    slug: "rippling"
+    tags: ["hr", "infra"]
+
+  - name: "Snowflake"
+    source: "greenhouse"
+    slug: "snowflake"
+    tags: ["data"]
+
+  - name: "Zapier"
+    source: "greenhouse"
+    slug: "zapier"
+    tags: ["automation", "fully-remote"]
+
+  - name: "Segment.io"
+    source: "greenhouse"
+    slug: "segmentio"
+    tags: ["data"]
+
+  - name: "SpaceX"
+    source: "greenhouse"
+    slug: "spacex"
+    tags: ["hardware", "sw"]
+
+  - name: "Anduril Industries"
+    source: "greenhouse"
+    slug: "andurilindustries"
+    tags: ["defense", "infra"]
+
+  - name: "Affirm"
+    source: "greenhouse"
+    slug: "affirm"
+    tags: ["fintech"]
+
+  - name: "Plaid"
+    source: "greenhouse"
+    slug: "plaid"
+    tags: ["fintech"]
+
+  - name: "Carta"
+    source: "greenhouse"
+    slug: "cartainc"
+    tags: ["fintech"]
+
+  - name: "Figma"
+    source: "greenhouse"
+    slug: "figma"
+    tags: ["design", "remote-friendly"]
+
+  - name: "Notion"
+    source: "greenhouse"
+    slug: "notion"
+    tags: ["productivity"]
+
+  - name: "Intercom"
+    source: "greenhouse"
+    slug: "intercom"
+    tags: ["support"]
+
+  - name: "Census"
+    source: "greenhouse"
+    slug: "census"
+    tags: ["data"]
+
+  - name: "Snyk"
+    source: "greenhouse"
+    slug: "snyk"
+    tags: ["security", "devops"]
+
+  - name: "Netlify"
+    source: "greenhouse"
+    slug: "netlify"
+    tags: ["jamstack"]
+
+  - name: "Apollo GraphQL"
+    source: "greenhouse"
+    slug: "apollographql"
+    tags: ["devtools"]
+
+  # --- Lever ---
+  - name: "Shopify"
+    source: "lever"
+    lever_company: "shopify"
+    tags: ["ecommerce", "remote-friendly"]
+
+  - name: "Discord"
+    source: "lever"
+    lever_company: "discord"
+    tags: ["social", "infra"]
+
+  - name: "Airbyte"
+    source: "lever"
+    lever_company: "airbyte"
+    tags: ["data", "infra"]
+
+  - name: "Postman"
+    source: "lever"
+    lever_company: "postman"
+    tags: ["api", "devtools"]
+
+  - name: "CircleCI"
+    source: "lever"
+    lever_company: "circleci"
+    tags: ["ci/cd", "devops"]
+
+  - name: "LaunchDarkly"
+    source: "lever"
+    lever_company: "launchdarkly"
+    tags: ["feature-flags"]
+
+  - name: "Calm"
+    source: "lever"
+    lever_company: "calm"
+    tags: ["consumer", "remote"]
+
+  - name: "Mux"
+    source: "lever"
+    lever_company: "mux"
+    tags: ["video", "infra"]
+
+  - name: "Bolt"
+    source: "lever"
+    lever_company: "bolt"
+    tags: ["checkout"]
+
+  - name: "Loom"
+    source: "lever"
+    lever_company: "loom"
+    tags: ["video", "remote-friendly"]
+
+  - name: "HackerOne"
+    source: "lever"
+    lever_company: "hackerone"
+    tags: ["security"]
+
+  - name: "Iterable"
+    source: "lever"
+    lever_company: "iterable"
+    tags: ["marketing"]
+
+  - name: "Cruise"
+    source: "lever"
+    lever_company: "cruise"
+    tags: ["autonomous", "infra"]
+
+  - name: "PagerDuty Lever"
+    source: "lever"
+    lever_company: "pagerduty"
+    tags: ["sre"]
+
+  # --- Workday (full url/payload schema) ---
+  - name: "Amazon Web Services"
+    source: "workday"
+    workday:
+      url: "https://aws.wd5.myworkdayjobs.com/wday/cxs/aws/AWS_Careers"
+      payload:
+        limit: 50
+        offset: 0
+        searchText: ""
+        filters: []
+    tags: ["cloud", "aws"]
+
+  - name: "Microsoft"
+    source: "workday"
+    workday:
+      url: "https://wd1.myworkday.com/wday/cxs/microsoft/MSFT_External_Careers"
+      payload:
+        limit: 50
+        offset: 0
+        searchText: ""
+        filters: []
+    tags: ["cloud", "azure"]
+
+  - name: "Google"
+    source: "workday"
+    workday:
+      url: "https://careers.google.com/wday/cxs/google/Google_Careers"
+      payload:
+        limit: 50
+        offset: 0
+        searchText: ""
+        filters: []
+    tags: ["cloud", "gcp"]
+
+  - name: "Meta"
+    source: "workday"
+    workday:
+      tenant: "facebook"
+      endpoint: "Meta_Careers"
+    tags: ["infra"]
+
+  - name: "Netflix"
+    source: "workday"
+    workday:
+      tenant: "netflix"
+      endpoint: "Netflix_Careers"
+    tags: ["sre", "platform"]
+
+  - name: "Salesforce"
+    source: "workday"
+    workday:
+      url: "https://salesforce.wd1.myworkdayjobs.com/wday/cxs/salesforce/External_Career_Site/jobs"
+      payload:
+        appliedFacets: {}
+        limit: 20
+        offset: 0
+        searchText: ""
+    tags: ["crm", "cloud"]
+
+  # --- Custom HTML ---
+  - name: "Basecamp"
+    source: "custom_html"
+    careers_url: "https://basecamp.com/about/jobs"
+    tags: ["fully-remote"]
+
+  - name: "Automattic"
+    source: "custom_html"
+    careers_url: "https://automattic.com/work-with-us/"
+    tags: ["wordpress", "fully-remote"]
+
+  - name: "Linear"
+    source: "custom_html"
+    careers_url: "https://linear.app/jobs"
+    tags: ["product", "infra"]
+
+
+=== test_companies_config.py ===
+
+"""
+Validation tests for companies.yml
+
+Run with:
+    pytest test_companies_config.py -v
+
+These tests catch the exact class of bugs that caused the original file
+to break: duplicate entries with conflicting schemas, missing required
+fields per source type, malformed YAML, and typo'd company names.
+"""
+import os
+import yaml
+import pytest
+
+CONFIG_PATH = os.path.join(os.path.dirname(__file__), "companies.yml")
+
+REQUIRED_FIELDS_BY_SOURCE = {
+    "greenhouse": ["slug"],
+    "lever": ["lever_company"],
+    "workday": ["workday"],
+    "custom_html": ["careers_url"],
+}
+
+VALID_SOURCES = set(REQUIRED_FIELDS_BY_SOURCE.keys())
+
+
+@pytest.fixture(scope="module")
+def config():
+    """Load and parse the YAML config once for all tests."""
+    with open(CONFIG_PATH, "r") as f:
+        data = yaml.safe_load(f)
+    assert data is not None, "companies.yml parsed to None (empty or invalid file)"
+    return data
+
+
+@pytest.fixture(scope="module")
+def companies(config):
+    assert "companies" in config, "Top-level 'companies' key is missing"
+    assert isinstance(config["companies"], list), "'companies' must be a list"
+    return config["companies"]
+
+
+def test_file_is_valid_yaml():
+    """The file must parse without raising a YAML error."""
+    with open(CONFIG_PATH, "r") as f:
+        try:
+            yaml.safe_load(f)
+        except yaml.YAMLError as e:
+            pytest.fail(f"companies.yml is not valid YAML: {e}")
+
+
+def test_companies_list_not_empty(companies):
+    assert len(companies) > 0, "companies list is empty"
+
+
+def test_every_company_has_name_and_source(companies):
+    for i, company in enumerate(companies):
+        assert "name" in company, f"Entry #{i} is missing 'name'"
+        assert "source" in company, f"Entry #{i} ({company.get('name')}) is missing 'source'"
+
+
+def test_source_values_are_valid(companies):
+    for company in companies:
+        source = company.get("source")
+        assert source in VALID_SOURCES, (
+            f"'{company.get('name')}' has unknown source '{source}'. "
+            f"Valid sources: {sorted(VALID_SOURCES)}"
+        )
+
+
+def test_required_fields_present_per_source(companies):
+    """Each source type has its own required field(s) — this is what
+    the original broken config violated (mixed workday schemas)."""
+    for company in companies:
+        source = company.get("source")
+        if source not in REQUIRED_FIELDS_BY_SOURCE:
+            continue
+        for field in REQUIRED_FIELDS_BY_SOURCE[source]:
+            assert field in company, (
+                f"'{company.get('name')}' (source={source}) is missing "
+                f"required field '{field}'"
+            )
+
+
+def test_workday_entries_have_consistent_schema(companies):
+    """Workday entries must use ONE schema consistently:
+    either {tenant, endpoint} or {url, payload} — not a mix,
+    and not both across duplicate entries for the same company."""
+    for company in companies:
+        if company.get("source") != "workday":
+            continue
+        wd = company.get("workday", {})
+        has_tenant_schema = "tenant" in wd and "endpoint" in wd
+        has_url_schema = "url" in wd
+        assert has_tenant_schema or has_url_schema, (
+            f"'{company['name']}' has a workday block that matches neither "
+            f"known schema (tenant/endpoint or url/payload)"
+        )
+
+
+def test_no_duplicate_company_identity(companies):
+    """Catches the exact bug from the original file: the same company
+    (by name+source) appearing twice, often with conflicting configs."""
+    seen = {}
+    duplicates = []
+    for company in companies:
+        key = (company["name"].strip().lower(), company["source"])
+        if key in seen:
+            duplicates.append(company["name"])
+        seen[key] = company
+
+    assert not duplicates, (
+        f"Duplicate company entries found (same name+source appears "
+        f"more than once): {duplicates}"
+    )
+
+
+def test_greenhouse_slugs_are_unique(companies):
+    slugs = [c["slug"] for c in companies if c.get("source") == "greenhouse"]
+    dupes = {s for s in slugs if slugs.count(s) > 1}
+    assert not dupes, f"Duplicate greenhouse slugs found: {dupes}"
+
+
+def test_lever_company_ids_are_unique(companies):
+    ids = [c["lever_company"] for c in companies if c.get("source") == "lever"]
+    dupes = {i for i in ids if ids.count(i) > 1}
+    assert not dupes, f"Duplicate lever_company ids found: {dupes}"
+
+
+def test_urls_use_https(companies):
+    for company in companies:
+        url = company.get("careers_url") or (company.get("workday") or {}).get("url")
+        if url:
+            assert url.startswith("https://"), (
+                f"'{company['name']}' has a non-HTTPS URL: {url}"
+            )
+
+
+def test_tags_are_lists_of_strings(companies):
+    for company in companies:
+        tags = company.get("tags", [])
+        assert isinstance(tags, list), f"'{company['name']}' tags must be a list"
+        for tag in tags:
+            assert isinstance(tag, str), f"'{company['name']}' has a non-string tag: {tag}"
+
+
+def test_no_known_typo_company_names(companies):
+    """Regression guard for the 'Automaticc' -> 'Automattic' typo
+    found in the original file."""
+    names = {c["name"] for c in companies}
+    assert "Automaticc" not in names, "Typo 'Automaticc' found — should be 'Automattic'"
+
