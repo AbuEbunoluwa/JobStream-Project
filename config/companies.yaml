@@ -2,6 +2,226 @@ companies:
   - name: "Stripe"
     source: "greenhouse"
     slug: "stripe"
-  - name: "Netflix"
+    tags: ["fintech", "remote-friendly", "devops", "sre"]
+
+  - name: "Databricks"
+    source: "greenhouse"
+    slug: "databricks"
+    tags: ["data", "platform"]
+
+  - name: "GitHub"
+    source: "greenhouse"
+    slug: "github"
+    tags: ["devtools", "remote"]
+
+  - name: "DigitalOcean"
+    source: "greenhouse"
+    slug: "digitalocean"
+    tags: ["cloud", "infra"]
+
+  - name: "HashiCorp"
+    source: "greenhouse"
+    slug: "hashicorp"
+    tags: ["cloud", "infra", "terraform"]
+
+  - name: "Cloudflare"
+    source: "greenhouse"
+    slug: "cloudflare"
+    tags: ["network", "sre"]
+
+  - name: "PagerDuty"
+    source: "greenhouse"
+    slug: "pagerduty"
+    tags: ["alerting", "sre"]
+
+  - name: "Twilio"
+    source: "greenhouse"
+    slug: "twilio"
+    tags: ["communications"]
+
+  - name: "Airbnb"
+    source: "greenhouse"
+    slug: "airbnb"
+    tags: ["product", "platform"]
+
+  - name: "Asana"
+    source: "greenhouse"
+    slug: "asana"
+    tags: ["productivity"]
+
+  - name: "Segment"
+    source: "greenhouse"
+    slug: "segment"
+    tags: ["data", "infra"]
+
+  - name: "Dropbox"
+    source: "greenhouse"
+    slug: "dropbox"
+    tags: ["storage", "remote-friendly"]
+
+  - name: "Robinhood"
+    source: "greenhouse"
+    slug: "robinhood"
+    tags: ["fintech"]
+
+  - name: "Gusto"
+    source: "greenhouse"
+    slug: "gusto"
+    tags: ["payroll"]
+
+  - name: "Brex"
+    source: "greenhouse"
+    slug: "brex"
+    tags: ["fintech"]
+
+  - name: "Rippling"
+    source: "greenhouse"
+    slug: "rippling"
+    tags: ["hr", "infra"]
+
+  - name: "Snowflake"
+    source: "greenhouse"
+    slug: "snowflake"
+    tags: ["data"]
+
+  - name: "Zapier"
+    source: "greenhouse"
+    slug: "zapier"
+    tags: ["automation", "fully-remote"]
+
+  - name: "SpaceX"
+    source: "greenhouse"
+    slug: "spacex"
+    tags: ["hardware", "sw"]
+
+  - name: "Anduril Industries"
+    source: "greenhouse"
+    slug: "andurilindustries"
+    tags: ["defense", "infra"]
+
+  - name: "Affirm"
+    source: "greenhouse"
+    slug: "affirm"
+    tags: ["fintech"]
+
+  - name: "Plaid"
+    source: "greenhouse"
+    slug: "plaid"
+    tags: ["fintech"]
+
+  - name: "Carta"
+    source: "greenhouse"
+    slug: "cartainc"
+    tags: ["fintech"]
+
+  - name: "Figma"
+    source: "greenhouse"
+    slug: "figma"
+    tags: ["design", "remote-friendly"]
+
+  - name: "Notion"
+    source: "greenhouse"
+    slug: "notion"
+    tags: ["productivity"]
+
+  - name: "Intercom"
+    source: "greenhouse"
+    slug: "intercom"
+    tags: ["support"]
+
+  - name: "Census"
+    source: "greenhouse"
+    slug: "census"
+    tags: ["data"]
+
+  - name: "Snyk"
+    source: "greenhouse"
+    slug: "snyk"
+    tags: ["security", "devops"]
+
+  - name: "Netlify"
+    source: "greenhouse"
+    slug: "netlify"
+    tags: ["jamstack"]
+
+  - name: "Apollo GraphQL"
+    source: "greenhouse"
+    slug: "apollographql"
+    tags: ["devtools"]
+
+  - name: "Shopify"
     source: "lever"
-    lever_company: "netflix"
+    lever_company: "shopify"
+    tags: ["ecommerce", "remote-friendly"]
+
+  - name: "Discord"
+    source: "lever"
+    lever_company: "discord"
+    tags: ["social", "infra"]
+
+  - name: "Airbyte"
+    source: "lever"
+    lever_company: "airbyte"
+    tags: ["data", "infra"]
+
+  - name: "Postman"
+    source: "lever"
+    lever_company: "postman"
+    tags: ["api", "devtools"]
+
+  - name: "CircleCI"
+    source: "lever"
+    lever_company: "circleci"
+    tags: ["ci/cd", "devops"]
+
+  - name: "LaunchDarkly"
+    source: "lever"
+    lever_company: "launchdarkly"
+    tags: ["feature-flags"]
+
+  - name: "Calm"
+    source: "lever"
+    lever_company: "calm"
+    tags: ["consumer", "remote"]
+
+  - name: "Mux"
+    source: "lever"
+    lever_company: "mux"
+    tags: ["video", "infra"]
+
+  - name: "Bolt"
+    source: "lever"
+    lever_company: "bolt"
+    tags: ["checkout"]
+
+  - name: "Loom"
+    source: "lever"
+    lever_company: "loom"
+    tags: ["video", "remote-friendly"]
+
+  - name: "HackerOne"
+    source: "lever"
+    lever_company: "hackerone"
+    tags: ["security"]
+
+  - name: "Iterable"
+    source: "lever"
+    lever_company: "iterable"
+    tags: ["marketing"]
+
+  - name: "Cruise"
+    source: "lever"
+    lever_company: "cruise"
+    tags: ["autonomous", "infra"]
+
+  - name: "Amazon Web Services"
+    source: "workday"
+    workday:
+      url: "https://aws.wd5.myworkdayjobs.com/wday/cxs/aws/AWS_Careers"
+      careers_base: "https://aws.wd5.myworkdayjobs.com/en-US/AWS_Careers"
+      payload:
+        limit: 50
+        offset: 0
+        searchText: ""
+        appliedFacets: {}
+    tags: ["cloud", "aws"]

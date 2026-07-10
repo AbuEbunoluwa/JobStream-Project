@@ -5,6 +5,9 @@ import datetime
 import requests
 import yaml
 
+from dotenv import load_dotenv
+load_dotenv()
+
 from requests.adapters import HTTPAdapter
 from urllib3.util.retry import Retry
 from googleapiclient.discovery import build
@@ -339,29 +342,43 @@ def main():
             continue
         try:
             jobs = scrape_company(c)
+            print(f"{c['name']} ({c['source']}): {len(jobs)} jobs")
             all_jobs.extend(jobs)
         except Exception as e:
             print(f"Error scraping {c['name']}: {e}")
         time.sleep(0.5)  # be polite to target APIs, avoid rate limiting
 
     filtered = []
+    role_drops = geo_drops = recruiter_drops = 0
+
     for j in all_jobs:
         if not is_target_role(j):
+            role_drops += 1
             continue
 
         geo = classify_geo(j)
         if geo == "onsite_or_unclear":
+            geo_drops += 1
             continue
         if geo_filter == "us_only" and geo != "us_remote":
+            geo_drops += 1
             continue
         if geo_filter == "international_only" and geo != "international_remote":
+            geo_drops += 1
             continue
 
         if is_recruiter_or_aggregator(j):
+            recruiter_drops += 1
             continue
 
         j["geo_type"] = geo
         filtered.append(j)
+
+    print(f"Total scraped: {len(all_jobs)}")
+    print(f"Dropped by role filter: {role_drops}")
+    print(f"Dropped by geo filter: {geo_drops}")
+    print(f"Dropped by recruiter/aggregator filter: {recruiter_drops}")
+    print(f"Passed all filters: {len(filtered)}")
 
     existing_hashes = read_existing_jobs()
     rows_to_append = []
@@ -377,10 +394,10 @@ def main():
             j.get("direct_url") or "", job_hash,
         ]
         rows_to_append.append(row)
-
+    print(f"After dedup against existing sheet rows: {len(rows_to_append)} new")
     append_jobs(rows_to_append)
     print(f"Appended {len(rows_to_append)} new jobs at {now_iso}")
 
 
-if __name__ == "__main__":
-    main()
+    if __name__ == "__main__":
+        main()

@@ -1,2 +1,9 @@
+.env
+service-account-key.json
 *.json
-credentials/
+!package.json
+venv/
+__pycache__/
+*.pyc
+full_run.log
+output.log
